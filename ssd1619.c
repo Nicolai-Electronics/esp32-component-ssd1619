@@ -65,7 +65,6 @@ static esp_err_t ssd1619_send_u8(ssd1619_t* handle, const uint8_t data) {
 
 static esp_err_t ssd1619_reset(ssd1619_t* handle) {
     if (handle->pin_reset >= 0) {
-        ESP_LOGI(TAG, "epaper display reset");
         esp_err_t res = gpio_set_level(handle->pin_reset, false);
         if (res != ESP_OK) return res;
         vTaskDelay(50 / portTICK_PERIOD_MS);
@@ -73,7 +72,6 @@ static esp_err_t ssd1619_reset(ssd1619_t* handle) {
         if (res != ESP_OK) return res;
         vTaskDelay(50 / portTICK_PERIOD_MS);
     } else {
-        ESP_LOGI(TAG, "(no reset pin available)");
         vTaskDelay(100 / portTICK_PERIOD_MS);
     }
     return ESP_OK;
@@ -117,12 +115,6 @@ static esp_err_t ssd1619_write_lut(ssd1619_t* handle) {
     uint8_t frame2 = handle->use_10_byte_lut ? ((ssd1619_lut10_t*)handle->lut)->frame2 : ((ssd1619_lut7_t*)handle->lut)->frame2;     // Gate line width (0x3B)
 
     if (!handle->use_10_byte_lut) {
-        ESP_LOGI(TAG, "Using 7 byte LUT");
-    } else {
-        ESP_LOGI(TAG, "Using 10 byte LUT");
-    }
-
-    if (!handle->use_10_byte_lut) {
         res = ssd1619_set_gate_driving_voltage(handle, vgh);
         if (res != ESP_OK) {
             return res;
@@ -150,9 +142,6 @@ esp_err_t ssd1619_set_gate_driving_voltage(ssd1619_t* handle, uint8_t value) {
         return res;
     }
     res = ssd1619_send_u8(handle, value & 0x1F);
-    if (res == ESP_OK) {
-        ESP_LOGI(TAG, "Gate driving voltage set to 0x%02x", value & 0x1F);
-    }
     return res;
 }
 
@@ -174,9 +163,6 @@ esp_err_t ssd1619_set_source_driving_voltage(ssd1619_t* handle, uint8_t vsh1, ui
         return res;
     }
     res = ssd1619_send_u8(handle, vsl);
-    if (res == ESP_OK) {
-        ESP_LOGI(TAG, "Source driving voltage set to 0x%02x 0x%02x 0x%02x", vsh1, vsh2, vsl);
-    }
     return res;
 }
 
@@ -190,9 +176,6 @@ esp_err_t ssd1619_set_dummy_line_period(ssd1619_t* handle, uint8_t period) {
         return res;
     }
     res = ssd1619_send_u8(handle, period & 0x7F);
-    if (res == ESP_OK) {
-        ESP_LOGI(TAG, "Dummy line period set to 0x%02x", period & 0x7F);
-    }
     return res;
 }
 
@@ -206,9 +189,6 @@ esp_err_t ssd1619_set_gate_line_width(ssd1619_t* handle, uint8_t width) {
         return res;
     }
     res = ssd1619_send_u8(handle, width & 0x0F);
-    if (res == ESP_OK) {
-        ESP_LOGI(TAG, "Gate line width set to 0x%02x", width & 0x0F);
-    }
     return res;
 }
 
@@ -290,13 +270,11 @@ esp_err_t ssd1619_write(ssd1619_t* handle, const uint8_t* buffer) {
         return ESP_FAIL;
     }
 
-    ESP_LOGI(TAG, "Reset");
     ssd1619_reset(handle);
     ssd1619_send_command(handle, SSD1619_CMD_SW_RESET);
     ssd1619_wait(handle);
     vTaskDelay(10 / portTICK_PERIOD_MS);
 
-    ESP_LOGI(TAG, "Configure");
     ssd1619_send_command(handle, SSD1619_CMD_SET_ANALOG_BLOCK_CONTROL);
     ssd1619_send_u8(handle, 0x54);
 
